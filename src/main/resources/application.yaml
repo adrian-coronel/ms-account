@@ -45,10 +45,12 @@ management:
       enabled: false
     circuitbreakers:
       enabled: true
+    ratelimiters:
+      enabled: true
   endpoints:
     web:
       exposure:
-        include: health, info, metrics, circuitbreakers, circuitbreakerevents, retryevents
+        include: health, info, metrics, circuitbreakers, circuitbreakerevents, retryevents, ratelimiters, ratelimiterevents
 
 server:
   port: 9092

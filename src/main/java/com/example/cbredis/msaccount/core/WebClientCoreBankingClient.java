@@ -2,6 +2,7 @@ package com.example.cbredis.msaccount.core;
 
 import com.example.cbredis.msaccount.domain.AccountBalance;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
@@ -61,12 +62,12 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
     @RateLimiter(name = "backendService", fallbackMethod = "fallbackRateLimiter")
     public Mono<AccountBalance> getAccountBalanceRl(String accountId) {
 
-        System.out.println(" -> Llamando a Core Bancario");
         return webClient
                 .get()
                 .uri("/accounts/core/{accountId}/balance", accountId)
                 .retrieve()
                 .bodyToMono(CoreBankingBalanceResponse.class)
+                .doOnSubscribe(sub -> System.out.println(" -> [RL] Llamando a Core Bancario, cuenta " + accountId))
                 .map(r -> new AccountBalance(
                         r.accountId(),
                         r.balance(),
@@ -76,7 +77,6 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
     }
 
     @Override
-    @TimeLimiter(name = "coreBankingTl", fallbackMethod = "fallbackRateLimiter")
     public Mono<AccountBalance> getAccountBalanceTl(String accountId) {
 
         System.out.println(" -> Llamando a Core Bancario");
@@ -93,8 +93,8 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
                 ));
     }
 
-    private Mono<AccountBalance> fallbackRateLimiter(String accountId, Throwable throwable) {
-        System.out.println("Ingreso a Fallback RateLimiter");
+    private Mono<AccountBalance> fallbackRateLimiter(String accountId, RequestNotPermitted ex) {
+        System.out.println("Ingreso a Fallback RateLimiter: " + ex.getMessage());
         return Mono.just(new AccountBalance(
                 accountId,
                 BigDecimal.ZERO,
