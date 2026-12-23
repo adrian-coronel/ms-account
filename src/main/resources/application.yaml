@@ -13,6 +13,11 @@ resilience4j:
         limit-refresh-period: 50s # duración del periodo (ej: 1 segundo)
         timeout-duration: 2s # cuánto esperar para adquirir un permiso
         registerHealthIndicator: true # expone estado en actuator/health
+  timelimiter:
+    instances:
+      instances:
+        coreBankingTl:
+          timeout-duration: 2s
 
 management:
   health:
@@ -31,3 +36,4 @@ server:
 logging:
   level:
     io.github.resilience4j.ratelimiter: DEBUG
+    io.github.resilience4j.timelimiter: DEBUG
