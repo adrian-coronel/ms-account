@@ -80,6 +80,7 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
     }
 
     @Override
+    @TimeLimiter(name = "coreBankingTl", fallbackMethod = "fallbackRateLimiter")
     public Mono<AccountBalance> getAccountBalanceTl(String accountId) {
 
         System.out.println(" -> Llamando a Core Bancario");
