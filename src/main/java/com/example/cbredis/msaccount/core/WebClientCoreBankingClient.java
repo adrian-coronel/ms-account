@@ -24,6 +24,10 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
     }
 
     @Override
+    @CircuitBreaker(
+            name = "coreBankingClient",
+            fallbackMethod = "fallbackCircuitBreaker"
+    )
     public Mono<AccountBalance> getAccountBalance(String accountId) {
 
         System.out.println(" -> Llamando a Core Bancario");
@@ -99,6 +103,16 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
                 BigDecimal.ZERO,
                 "ERROR RATELIMITER",
                 "ERROR RATELIMITER"
+        ));
+    }
+
+    private Mono<AccountBalance> fallbackCircuitBreaker(String accountId, Throwable throwable) {
+        System.out.println("Ingreso a Fallback CircuitBreaker");
+        return Mono.just(new AccountBalance(
+                accountId,
+                BigDecimal.ZERO,
+                "ERROR CIRCUITBREAKER",
+                "ERROR CIRCUITBREAKER"
         ));
     }
 
