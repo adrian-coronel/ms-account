@@ -40,8 +40,6 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
                 ));
     }
 
-    // Retry es el aspecto exterior y CircuitBreaker el interior: cada reintento pasa por el CB.
-    // El fallback va solo en @Retry para que el CB no absorba el error antes de reintentar.
     @Override
     @CircuitBreaker(name = "coreBankingClient")
     @Retry(name = "coreBankingRetry", fallbackMethod = "fallbackBalance")
