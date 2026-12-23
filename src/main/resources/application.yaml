@@ -7,6 +7,8 @@ core-banking:
 
 resilience4j:
   circuitbreaker:
+    metrics:
+      enabled: true
     instances:
       coreBankingClient:
         slidingWindowType: COUNT_BASED
@@ -16,11 +18,22 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 3
         automaticTransitionFromOpenToHalfOpenEnabled: true
+  retry:
+    metrics:
+      enabled: true # habilita metricas de retry (actuator/metrics/resilience4j.retry.calls)
+    instances:
+      coreBankingRetry: # usado junto al CB coreBankingClient en el endpoint cbretry
+        maxAttempts: 3 # 1 llamada original + 2 reintentos
+        waitDuration: 1s
+        retryExceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+          - java.io.IOException
   ratelimiter:
     instances:
       backendService: # nombre lógico del RateLimiter
         limit-for-period: 2 # número máximo de llamadas permitidas por periodo
-        limit-refresh-period: 50s # duración del periodo (ej: 1 segundo)
+        limit-refresh-period: 10s # duración del periodo tras el cual se renuevan los permisos
         timeout-duration: 2s # cuánto esperar para adquirir un permiso
         registerHealthIndicator: true # expone estado en actuator/health
 
@@ -33,7 +46,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info, metrics, circuitbreakers, circuitbreakerevents, retryevents
+        include: health, info, metrics, circuitbreakers, circuitbreakerevents, retries, retryevents, ratelimiters, ratelimiterevents
+  endpoint:
+    health:
+      show-details: always
 
 server:
   port: 9092
@@ -41,3 +57,5 @@ server:
 logging:
   level:
     io.github.resilience4j.ratelimiter: DEBUG
+    io.github.resilience4j.retry: DEBUG
+    io.github.resilience4j.circuitbreaker: DEBUG

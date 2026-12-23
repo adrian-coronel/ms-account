@@ -40,39 +40,48 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
                 ));
     }
 
+    // Retry es el aspecto exterior y CircuitBreaker el interior: cada reintento pasa por el CB.
+    // El fallback va solo en @Retry para que el CB no absorba el error antes de reintentar.
     @Override
+    @CircuitBreaker(name = "coreBankingClient")
+    @Retry(name = "coreBankingRetry", fallbackMethod = "fallbackBalance")
     public Mono<AccountBalance> getAccountBalanceCbRetry(String accountId) {
 
-        System.out.println(" -> Llamando a Core Bancario");
-        return webClient
-                .get()
-                .uri("/accounts/core/{accountId}/balance", accountId)
-                .retrieve()
-                .bodyToMono(CoreBankingBalanceResponse.class)
-                .map(r -> new AccountBalance(
-                        r.accountId(),
-                        r.balance(),
-                        r.currency(),
-                        r.accountType()
-                ));
+        // Mono.defer: el log se ejecuta en cada (re)suscripcion, es decir, en cada intento
+        return Mono.defer(() -> {
+            System.out.println(" -> Llamando a Core Bancario (CB + Retry)");
+            return webClient
+                    .get()
+                    .uri("/accounts/core/{accountId}/balance", accountId)
+                    .retrieve()
+                    .bodyToMono(CoreBankingBalanceResponse.class)
+                    .map(r -> new AccountBalance(
+                            r.accountId(),
+                            r.balance(),
+                            r.currency(),
+                            r.accountType()
+                    ));
+        });
     }
 
     @Override
     @RateLimiter(name = "backendService", fallbackMethod = "fallbackRateLimiter")
     public Mono<AccountBalance> getAccountBalanceRl(String accountId) {
 
-        System.out.println(" -> Llamando a Core Bancario");
-        return webClient
-                .get()
-                .uri("/accounts/core/{accountId}/balance", accountId)
-                .retrieve()
-                .bodyToMono(CoreBankingBalanceResponse.class)
-                .map(r -> new AccountBalance(
-                        r.accountId(),
-                        r.balance(),
-                        r.currency(),
-                        r.accountType()
-                ));
+        return Mono.defer(() -> {
+            System.out.println(" -> Llamando a Core Bancario (RateLimiter)");
+            return webClient
+                    .get()
+                    .uri("/accounts/core/{accountId}/balance", accountId)
+                    .retrieve()
+                    .bodyToMono(CoreBankingBalanceResponse.class)
+                    .map(r -> new AccountBalance(
+                            r.accountId(),
+                            r.balance(),
+                            r.currency(),
+                            r.accountType()
+                    ));
+        });
     }
 
     @Override
@@ -90,6 +99,17 @@ public class WebClientCoreBankingClient implements CoreBankingClient{
                         r.currency(),
                         r.accountType()
                 ));
+    }
+
+    private Mono<AccountBalance> fallbackBalance(String accountId, Throwable throwable) {
+        System.out.println("Ingreso a Fallback CB/Retry: "
+                + throwable.getClass().getSimpleName() + " - " + throwable.getMessage());
+        return Mono.just(new AccountBalance(
+                accountId,
+                BigDecimal.ZERO,
+                "ERROR",
+                "ERROR"
+        ));
     }
 
     private Mono<AccountBalance> fallbackRateLimiter(String accountId, Throwable throwable) {
