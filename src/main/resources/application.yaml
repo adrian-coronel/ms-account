@@ -1,9 +1,19 @@
 spring:
   application:
     name: ms-account
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 500ms
+      connect-timeout: 500ms
 
 core-banking:
   base-url: http://localhost:3001
+
+cache:
+  account-balance:
+    ttl: 60s
 
 resilience4j:
   ratelimiter:
